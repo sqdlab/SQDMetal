@@ -50,6 +50,16 @@ class PALACE_Model_Base:
 
     #Simulation constructs supported by the derived class (wire-bonds need GMSH + wire-bond-aware config files)
     _supports_wirebonds = False
+    _supports_vias = False
+
+    default_via_options = {
+        'radius': 25e-6,                    #Radius of the hole through the substrate
+        'fine_mesh': True,                  #Refine the mesh on the via walls
+        'mesh_min': None,                   #None -> 0.6*radius
+        'mesh_max': None,                   #None -> user option mesh_max
+        'taper_dist_min': None,             #None -> 0.2*radius
+        'taper_dist_max': None,             #None -> 3*radius
+    }
 
     default_wirebond_options = {
         'cross_section': 'round',           #'round' (wire), 'ribbon' (rectangular film/ribbon) or 'sheet' (zero-thickness PEC)
@@ -193,6 +203,8 @@ class PALACE_Model_Base:
         self._wirebond_defaults = copy.deepcopy(PALACE_Model_Base.default_wirebond_options)
         self._airbridge_defaults = copy.deepcopy(PALACE_Model_Base.default_airbridge_options)
         self._wirebond_attrs = []
+        self._vias = []
+        self._via_attrs = []
         self._sim_config = ""
         self._input_dir = ""
         self._output_subdir = ""
@@ -454,8 +466,77 @@ class PALACE_Model_Base:
     def _check_bond_name(self, name):
         reserved = ['air_box', 'dielectric_substrate', 'x_neg', 'x_pos', 'y_neg', 'y_pos', 'z_neg', 'z_pos']
         assert name not in reserved and not any(name.startswith(x) for x in ['metal_', 'gap_', 'rf_port_', 'rf_wport_']), \
-            f"Wire-bond/air-bridge name '{name}' clashes with the names reserved for the other mesh physical groups."
+            f"Wire-bond/air-bridge/via name '{name}' clashes with the names reserved for the other mesh physical groups."
         assert name not in [x['name'] for x in self._wirebonds], f"A wire-bond/air-bridge named '{name}' already exists."
+        assert name not in [x['name'] for x in self._vias], f"A via named '{name}' already exists."
+
+    def add_via(self, pos, name:str=None, **kwargs):
+        """
+        Adds a through-substrate via (TSV): a metal-walled hole through the whole substrate that connects the metal on the
+        chip surface (normally the ground plane) to whatever lies under the chip. The hole wall is a PEC boundary; the hole
+        is closed at the top by the metal and at the bottom by the air-box floor when the chip sits on it (i.e. no gap
+        under the chip and a PEC z_neg boundary). Supported in the RF (eigenmode/driven) simulations when meshing with GMSH.
+
+        This function must be run before calling :func:`~SQDMetal.PALACE.Model.PALACE_Model_Base.prepare_simulation`.
+
+        Parameters
+        ----------
+        pos : list|np.ndarray|tuple
+            (x,y) position of the via centre in metres. It must lie under metal (a warning is given otherwise).
+        name : str
+            Optional name used for the physical group. Defaults to 'via_<index>'.
+        kwargs : dict
+            Any of the keys in ``PALACE_Model_Base.default_via_options``:
+
+            *   ``'radius'`` (`float`):
+                    Radius of the hole through the substrate. Defaults to 25e-6.
+            *   ``'fine_mesh'``, ``'mesh_min'``, ``'mesh_max'``, ``'taper_dist_min'``, ``'taper_dist_max'``:
+                    Automatic mesh refinement on the via wall (defaults: 0.6*radius, user option mesh_max, 0.2*radius,
+                    3*radius).
+        """
+        assert self._supports_vias, f"{type(self).__name__} does not support vias yet."
+        assert self.meshing == 'GMSH', "Vias are currently only supported when meshing with GMSH."
+        for k in kwargs:
+            assert k in PALACE_Model_Base.default_via_options, f"Via option '{k}' is not recognised."
+        if name is None:
+            name = f"via_{len(self._vias)}"
+        self._check_bond_name(name)
+        self._vias.append({'name': name, 'pos': np.array(pos[:2], dtype=float), **kwargs})
+
+    def add_vias(self, positions, name_prefix:str='via', **kwargs):
+        """
+        Adds several through-substrate vias with the same options (see :func:`~SQDMetal.PALACE.Model.PALACE_Model_Base.add_via`).
+
+        Parameters
+        ----------
+        positions : list
+            List of (x,y) positions in metres, e.g. a grid of vias stitching the ground plane to the enclosure floor.
+        name_prefix : str
+            The vias are named '<name_prefix>_<index>'.
+        kwargs : dict
+            Any of the keys in ``PALACE_Model_Base.default_via_options``.
+        """
+        start = len(self._vias)
+        for m, cur_pos in enumerate(positions):
+            self.add_via(cur_pos, name=f"{name_prefix}_{start+m}", **kwargs)
+
+    def _resolve_vias(self):
+        #Merges defaults with per-via options and fills in the automatic mesh values (all lengths in metres)
+        resolved = []
+        for cur_via in self._vias:
+            via = copy.deepcopy(PALACE_Model_Base.default_via_options)
+            via.update(cur_via)
+            r = via['radius']
+            assert r > 0, f"Via {via['name']}: the radius must be positive."
+            for k, v in [('mesh_min', 0.6*r), ('mesh_max', self.user_options['mesh_max']), ('taper_dist_min', 0.2*r), ('taper_dist_max', 3*r)]:
+                if via[k] is None:
+                    via[k] = v
+            resolved.append(via)
+        if len(resolved) > 0:
+            bnd = self._boundary_distances
+            if bnd.get('z_prop_bottom', 0) > 0 or bnd.get('z_neg', 0) > 0:
+                print("WARNING: There is a gap under the chip; the vias are then not connected to the air-box floor.")
+        return resolved
 
     def set_airbridge_defaults(self, **kwargs):
         """
@@ -1530,6 +1611,7 @@ class PALACE_Model_Base:
 
 class PALACE_Model_Base_RF(PALACE_Model_Base):
     _supports_wirebonds = True
+    _supports_vias = True
 
     def _prepare_simulation(self, metallic_layers, ground_plane):
         '''set-up the simulation'''
@@ -1556,8 +1638,10 @@ class PALACE_Model_Base_RF(PALACE_Model_Base):
                                                                simplify_edge_min_angle_deg=self.user_options["simplify_edge_min_angle_deg"],
                                                                full_3D_params = self._full_3D_params,
                                                                boundary_distances = self._boundary_distances,
-                                                               wirebonds = self._resolve_wirebonds())
+                                                               wirebonds = self._resolve_wirebonds(),
+                                                               vias = self._resolve_vias())
             self._wirebond_attrs = gmsh_render_attrs.get('wirebonds', [])
+            self._via_attrs = gmsh_render_attrs.get('vias', [])
             
             gmb = GMSH_Mesh_Builder(gmsh_render_attrs['fine_mesh_elems'], self.user_options)
             gmb.build_mesh()

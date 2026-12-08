@@ -83,6 +83,11 @@ class GMSH_Geometry_Builder:
 
         # Create substrate and air box
         dict_all_entities['chip'] = [(3,self._create_chip_base())]
+        # Through-substrate vias: cylindrical holes through the substrate whose walls are made PEC later on
+        vias = kwargs.get('vias', [])
+        if len(vias) > 0:
+            self._check_vias(vias, metals)
+            dict_all_entities['chip'] = [(3,self._cut_via_holes(dict_all_entities['chip'][0][1], vias))]
         dict_all_entities['airbox'] = [(3,self._draw_air_box(kwargs.get('boundary_distances', {})))]
         # Draw shapely metal and dielectric gap polygons into GMSH. If the polygon has an interior, the interior sections are subtracted from
         # the exterior boundary
@@ -365,6 +370,17 @@ class GMSH_Geometry_Builder:
             meta['physical_group'] = wb_physgrp
             meta['surfaces'] = surfs
             wirebond_attrs.append(meta)
+        # Physical groups for the vias (the walls of the holes through the substrate)
+        via_attrs = []
+        if len(vias) > 0:
+            via_walls = self._find_via_walls(vias)
+            for cur_via in vias:
+                surfs = via_walls[cur_via['name']]
+                via_physgrp = gmsh.model.addPhysicalGroup(2, surfs, name=cur_via['name'])
+                lemetals_physgrps.append(via_physgrp)   #i.e. treated as PEC
+                via_attrs.append({'name': cur_via['name'], 'pos': np.array(cur_via['pos'][:2], dtype=float), 'radius': cur_via['radius'],
+                                  'physical_group': via_physgrp, 'surfaces': surfs,
+                                  'fine_mesh': {k: cur_via[k]/self._unit_conv for k in ['mesh_min', 'mesh_max', 'taper_dist_min', 'taper_dist_max']} if cur_via['fine_mesh'] else None})
         # Conductors joined by wire-bonds become a single conductor (e.g. a single capacitance terminal)
         metals_conductors = metals
         conductor_groups = [[m] for m in range(len(metals))]
@@ -412,13 +428,14 @@ class GMSH_Geometry_Builder:
                     cur_entities.append(phys_grp_ints[cur_piece])
                 final_int_areas.append(cur_entities)
 
-        for meta in wirebond_attrs:
+        for meta in wirebond_attrs + via_attrs:
             fm = meta['fine_mesh']
             if fm is not None:
                 fine_mesh_elems.append({'region': [(2,x) for x in meta['surfaces']], **fm})
 
         ret_dict = {
             'wirebonds' : wirebond_attrs,
+            'vias'      : via_attrs,
             'air_box'   : self._conv_to_lists(leAirBox),
             'metals'    : lemetals_physgrps,
             'contiguous_metal_mapping': contiguous_metal_mapping,
@@ -876,6 +893,67 @@ class GMSH_Geometry_Builder:
         chip_base = gmsh.model.occ.addBox(self.center_x-self.size_x/2, self.center_y-self.size_y/2, self.center_z, self.size_x, self.size_y, -np.abs(self.size_z))
 
         return chip_base
+
+    def _check_vias(self, vias, metals):
+        '''Checks that every via lies inside the chip and under a metal (normally the ground plane), so that its hole is
+        closed at the top by PEC. The via specifications are in metres, while metals (shapely) are already in mm.'''
+        uc = self._unit_conv
+        all_metals = shapely.unary_union(metals) if len(metals) > 0 else shapely.Polygon()
+        for cur_via in vias:
+            x, y, r = cur_via['pos'][0]/uc, cur_via['pos'][1]/uc, cur_via['radius']/uc
+            assert r > 0, f"Via {cur_via['name']}: the radius must be positive."
+            assert abs(x - self.center_x) + r < self.size_x/2 and abs(y - self.center_y) + r < self.size_y/2, \
+                f"Via {cur_via['name']} at ({x:.4f}, {y:.4f}) mm does not lie fully inside the chip."
+            if not all_metals.contains(shapely.Point(x, y).buffer(r, 64)):
+                print(f"WARNING: Via {cur_via['name']} at ({x:.4f}, {y:.4f}) mm is not fully covered by metal; its hole is left open at the top.")
+        for i in range(len(vias)):
+            for j in range(i+1, len(vias)):
+                d = np.linalg.norm(np.array(vias[i]['pos'][:2]) - np.array(vias[j]['pos'][:2]))
+                assert d > vias[i]['radius'] + vias[j]['radius'], f"Vias {vias[i]['name']} and {vias[j]['name']} overlap."
+
+    def _cut_via_holes(self, chip_tag, vias):
+        '''Cuts a cylindrical hole (radius in the via specification) through the whole substrate for every via.
+
+        Inputs:
+            chip_tag - GMSH tag of the substrate volume
+            vias     - list of via specifications (positions and radii in metres)
+
+        Returns:
+            GMSH tag of the substrate volume with the holes.
+        '''
+        uc = self._unit_conv
+        h = np.abs(self.size_z)
+        z_bottom = self.center_z - h
+        tools = []
+        for cur_via in vias:
+            tools.append((3, gmsh.model.occ.addCylinder(cur_via['pos'][0]/uc, cur_via['pos'][1]/uc, z_bottom, 0, 0, h, cur_via['radius']/uc)))
+        out_dim_tags, _ = gmsh.model.occ.cut([(3, chip_tag)], tools, removeObject=True, removeTool=True)
+        self._gmsh_sync()
+        vols = [x[1] for x in out_dim_tags if x[0] == 3]
+        assert len(vols) == 1, f"Cutting the via holes gave {len(vols)} substrate volumes instead of one."
+        return vols[0]
+
+    def _find_via_walls(self, vias):
+        '''Finds the GMSH surfaces forming the wall of every via hole (vertical surfaces spanning the substrate within the
+        via's footprint). Returns a dictionary {via name: [surface tags]}.'''
+        self._gmsh_sync()
+        uc = self._unit_conv
+        h = np.abs(self.size_z)
+        z_top, z_bottom = self.center_z, self.center_z - h
+        walls = {x['name']: [] for x in vias}
+        for _, cur_surf in gmsh.model.getEntities(2):
+            x0, y0, zlo, x1, y1, zhi = gmsh.model.getBoundingBox(2, cur_surf)
+            if zhi - zlo < 0.5*h:
+                continue
+            for cur_via in vias:
+                x, y, r = cur_via['pos'][0]/uc, cur_via['pos'][1]/uc, cur_via['radius']/uc
+                tol = 0.25*r
+                if x0 > x-r-tol and x1 < x+r+tol and y0 > y-r-tol and y1 < y+r+tol and zlo > z_bottom-tol and zhi < z_top+tol:
+                    walls[cur_via['name']].append(cur_surf)
+                    break
+        for cur_name in walls:
+            assert len(walls[cur_name]) > 0, f"Via {cur_name}: the wall of its hole was not found in the GMSH model."
+        return walls
 
     def _draw_air_box(self, boundary_distances):
         '''Creates the airbox which the chip will be placed in.
