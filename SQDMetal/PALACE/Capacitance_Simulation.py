@@ -398,7 +398,7 @@ class PALACE_Capacitance_Simulation(PALACE_Model_Base):
         )
 
     @staticmethod
-    def calc_params_floating_Transmon_from_files(directory:str, qubit_freq=None, res=None, capacitance_matrix=None, conductor_indices=None, print_all_capacitances=False, C_J=0, Z0_feedline=50):
+    def calc_params_floating_Transmon_from_files(directory:str, qubit_freq=None, res=None, capacitance_matrix=None, conductor_indices=None, print_all_capacitances=False, C_J=0, Z0_feedline=50, kappa=None):
         '''Static method to calculate key circuit parameters (chi, kappa, g, etc.) for a floating 
         Transmon qubit using the simulated capacitance matrix.
 
@@ -436,6 +436,10 @@ class PALACE_Capacitance_Simulation(PALACE_Model_Base):
             (Defaults to 0) Optional capacitance of the Josephson junction.
         Z0_feedline : float
             (Defaults to 50) Impedence of the feedline.
+        kappa : float
+            (Defaults to None) Resonator linewidth kappa/2π in Hz (e.g. f_r / Q_ext). Used for the Purcell T1 instead of
+            the value estimated from the resonator-feedline capacitance, and needed for it when the matrix has no
+            feedline (4 conductors).
 
         Returns
         -------
@@ -459,10 +463,12 @@ class PALACE_Capacitance_Simulation(PALACE_Model_Base):
                 Qubit anharmonicity in megahertz (MHz)
             *   ``'f_q_GHz'`` (`float`):
                 Qubit frequency in gigahertz (GHz)
+            *   ``'kappa_Hz'`` (`float`):
+                Resonator linewidth kappa/2π in hertz (Hz): the given ``kappa``, else estimated from the feedline coupling
             *   ``'kappa_MHz'`` (`float`):
-                Resonator-Qubit kappa (decay rate) in megahertz (MHz)
+                The same in megahertz (MHz)
             *   ``'T1,p_ms'``" (`float`):
-                Purcell-limited T1 in milliseconds (ms)
+                Purcell-limited T1 in milliseconds (ms), Delta^2 / (2π kappa g^2)
 
             Individual capacitances and inductances:
 
@@ -588,14 +594,21 @@ class PALACE_Capacitance_Simulation(PALACE_Model_Base):
             anh_MHz = params['anh_Hz'] * 1e-6
             f_r_Hz = res.get_res_frequency() # Hz
             Cres, Lres = res.get_res_capacitance(), res.get_res_inductance()
-            # Calculate kappa, Purcell decay (if applicable)
+            # Calculate kappa (linewidth kappa/2pi in Hz): given, else from the feedline coupling (if there is a feedline)
             if num_conductors >= 5:
                 C_r = C_rg + C_rp1 + C_rp2 # res capacitance (except feedline)
                 C_c = C_rf # res-feedline mutual capacitance
                 # External quality factor and linewidth (frequency units)
                 Q_c = C_r / (2 * np.pi * f_r_Hz * Z0_feedline * C_c**2)
-                kappa_MHz = f_r_Hz / Q_c * 1e-6
-                T1p_ms = ((1 / (kappa_MHz*1e6)) * ((Delta_GHz * 1e9)**2 / (g_MHz*1e6)**2)) * 1e3
+                kappa_Hz = f_r_Hz / Q_c
+            else:
+                kappa_Hz = None
+            if kappa is not None:
+                kappa_Hz = float(kappa)
+            # Purcell decay: rate gamma = kappa (g/Delta)^2 with kappa the angular linewidth, 2 pi x kappa_Hz
+            if kappa_Hz:
+                kappa_MHz = kappa_Hz * 1e-6
+                T1p_ms = ((Delta_GHz * 1e9)**2 / (2 * np.pi * kappa_Hz * (g_MHz*1e6)**2)) * 1e3
             else:
                 kappa_MHz = None
                 T1p_ms = None
@@ -607,6 +620,7 @@ class PALACE_Capacitance_Simulation(PALACE_Model_Base):
             anh_MHz = 0
             Cres = 0
             Lres = 0
+            kappa_Hz = kappa
             kappa_MHz = 0
             T1p_ms = 0
         
@@ -652,8 +666,8 @@ class PALACE_Capacitance_Simulation(PALACE_Model_Base):
         print(f"{'chi':<16s} = {chi_MHz if isinstance(chi_MHz, str) else f'{chi_MHz:>10.3f}'} MHz")
         print(f"{'Delta':<16s} = {Delta_GHz if isinstance(Delta_GHz, str) else f'{Delta_GHz:>10.3f}'} GHz")
         print(f"{'Anharmonicity':<16s} = {anh_MHz if isinstance(anh_MHz, str) else f'{anh_MHz:>10.3f}'} MHz")
-        if kappa_MHz  not in (None, 'N/A'):
-            print(f"{'kappa':<16s} = {kappa_MHz:>10.3f} MHz")
+        if kappa_MHz  not in (None, 'N/A', 0):
+            print(f"{'kappa/2pi':<16s} = {kappa_Hz:>10.4g} Hz" + ("  (given)" if kappa is not None else "  (feedline coupling)"))
             print(f"{'T_1,P':<16s} = {T1p_ms:>10.3f} ms")
         print()
 
@@ -674,6 +688,7 @@ class PALACE_Capacitance_Simulation(PALACE_Model_Base):
             "Delta_GHz": Delta_GHz,
             "anh_MHz": anh_MHz,
             "f_q_GHz": qubit_freq * 1e-9,
+            "kappa_Hz": kappa_Hz,
             "kappa_MHz": kappa_MHz,
             "T1,p_ms": T1p_ms,
 
@@ -774,9 +789,9 @@ class PALACE_Capacitance_Simulation(PALACE_Model_Base):
             *   ``'f_q_GHz'`` (`float`):
                 Qubit frequency in gigahertz (GHz)
             *   ``'kappa_MHz'`` (`float`):
-                Resonator-Qubit kappa (decay rate) in megahertz (MHz)
+                Resonator linewidth kappa/2π in megahertz (MHz)
             *   ``'T1,p_ms'``" (`float`):
-                Purcell-limited T1 in milliseconds (ms)
+                Purcell-limited T1 in milliseconds (ms), Delta^2 / (2π kappa g^2)
 
             Individual capacitances and inductances:
 
