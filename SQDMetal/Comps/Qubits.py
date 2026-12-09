@@ -618,14 +618,14 @@ class TransmonTaperedInsets(BaseQubit):
         taper_width_top="40um",
         taper_width_base="200um",
         taper_height="40um",
-        taper_fillet_radius="3um",
+        taper_fillet_radius="50um",
         fillet_resolution_tapered=64,
         junction_centered = True,  
         junction_x_offset = "0um",
         # Insets
         inset_width="0um",
         inset_depth="100um",
-        inset_fillet_radius="10um",
+        inset_fillet_radius="10um", 
         # Fillet settings
         fillet_radius="50um",
         fillet_resolution=16,
@@ -675,8 +675,11 @@ class TransmonTaperedInsets(BaseQubit):
 
     # Function to create trapezoid
     def create_trapezoid(
-        self, center_x, top_width, base_width, height, y_offset, rfillet, startx
+        self, center_x, top_width, base_width, height, y_offset, rfillet, startx, overlap=0.0
     ):
+        """Filleted trapezoid with its base on y = y_offset and its top at y_offset + height. overlap > 0 adds a
+        rectangle of that depth under the base (covering the base and its fillets), so the trapezoid overlaps
+        the pad it is joined to instead of only touching it along a line."""
         half_top = float(top_width) / 2
         half_base = float(base_width) / 2
         coordinates = [
@@ -710,9 +713,25 @@ class TransmonTaperedInsets(BaseQubit):
         data = QUtilities.calc_filleted_path(raw_data_1, rfillet, 9)
 
         # Create a new Polygon object from the curved coordinates
-        trapezoid_with_curved_edges = Polygon(data)
+        trapezoid_with_curved_edges = Polygon(data).buffer(0)
+        if overlap > 0:
+            trapezoid_with_curved_edges = draw.union(
+                trapezoid_with_curved_edges,
+                # wider than the base by the fillet radius, to cover the base corners' fillets too
+                draw.box(center_x - half_base - float(rfillet), y_offset - float(overlap),
+                         center_x + half_base + float(rfillet), y_offset),
+            )
 
         return trapezoid_with_curved_edges
+
+    def _fillet_pad(self, pad):
+        """Rounds a pad's outer corners, then its inner corners (e.g. where coupler teeth join it), with
+        fillet_radius."""
+        p = self.p
+        pad = pad.buffer(p.fillet_radius, join_style=2, cap_style=3).buffer(
+            -p.fillet_radius, cap_style=1, join_style=1, mitre_limit=2.0, quad_segs=p.fillet_resolution)
+        return pad.buffer(-p.fillet_radius, join_style=2, cap_style=3).buffer(
+            p.fillet_radius, cap_style=1, join_style=1, mitre_limit=2.0, quad_segs=p.fillet_resolution)
 
     # """Makes standard transmon in a pocket."""
     def make_pocket(self):
@@ -746,31 +765,7 @@ class TransmonTaperedInsets(BaseQubit):
         circ_right_top = draw.Point(
             pad_width / 2.0, +(pad_height + pad_gap) / 2.0
         ).buffer(pad_height / 2, resolution=16, cap_style=CAP_STYLE.round)
-        pad_top_tmp1 = draw.union([circ_left_top, pad_top, circ_right_top])
-        # TAPER - Add trapezoid to the top pad
-        if p.taper_height > 0:
-            trapezoid_top = self.create_trapezoid(
-                0,
-                p.taper_width_top,
-                p.taper_width_base,
-                p.taper_height,
-                (pad_gap / 2) - float(p.taper_height),
-                p.taper_fillet_radius,
-                p.pad_width / 2 ,
-            )
-            trapezoid_top = draw.translate(trapezoid_top, -taper_x_offset, 0)  # Shift trapezoid left or right based on junction_centered option
-            # pad_top_tmp = draw.union(pad_top_tmp1, trapezoid_top)
-            trapezoid_top_rotated = draw.rotate(
-                trapezoid_top,
-                180,
-                origin=(0, pad_gap / 4 + (pad_gap / 2 - float(p.taper_height)) / 2),
-            )  # Rotate trapezoid by 180 degrees
-            # create union
-            pad_top_tmp = draw.union(
-                pad_top_tmp1.buffer(0), trapezoid_top_rotated.buffer(0)
-            )
-        else:
-            pad_top_tmp = pad_top_tmp1
+        pad_top = draw.union([circ_left_top, pad_top, circ_right_top])
 
         # COUPLER REGION - TOP PAD
         # In here you create the teeth part and then you union them as one with the pad. Teeth only belong to top pad.
@@ -795,34 +790,33 @@ class TransmonTaperedInsets(BaseQubit):
                 self.options.connection_pads[name]["loc_W"] == 0
                 and self.options.connection_pads[name]["loc_H"] == +1
             ):
-                pad_top_tmp = draw.union(
-                    [
-                        circ_left_top,
-                        coupled_pad_left,
-                        pad_top_tmp,
-                        coupled_pad_right,
-                        circ_right_top,
-                    ]
-                )
-        pad_top = pad_top_tmp
+                pad_top = draw.union([coupled_pad_left, pad_top, coupled_pad_right])
 
-        # Curving the edges of the teeth where it joins the pad
-        # outer corners
-        pad_top = pad_top.buffer(p.fillet_radius, join_style=2, cap_style=3).buffer(
-            -p.fillet_radius,
-            cap_style=1,
-            join_style=1,
-            mitre_limit=2.0,
-            quad_segs=p.fillet_resolution,
-        )
-        # inner corners
-        pad_top = pad_top.buffer(-p.fillet_radius, join_style=2, cap_style=3).buffer(
-            p.fillet_radius,
-            cap_style=1,
-            join_style=1,
-            mitre_limit=2.0,
-            quad_segs=p.fillet_resolution,
-        )
+        # Round the pad's corners (and where the teeth join it); the taper is added after this (see below)
+        pad_top = self._fillet_pad(pad_top)
+
+        # TAPER - trapezoid for the top pad (added after the pads are filleted and inset, further below)
+        tapers = []
+        # the tapers reach this far into their pads, so they merge with them (not just touch them along a line)
+        taper_overlap = min(self.parse_value("1um"), pad_height / 2)
+        if p.taper_height > 0:
+            trapezoid_top = self.create_trapezoid(
+                0,
+                p.taper_width_top,
+                p.taper_width_base,
+                p.taper_height,
+                (pad_gap / 2) - float(p.taper_height),
+                p.taper_fillet_radius,
+                p.pad_width / 2,
+                overlap=taper_overlap,
+            )
+            trapezoid_top = draw.translate(trapezoid_top, -taper_x_offset, 0)  # Shift trapezoid left or right based on junction_centered option
+            trapezoid_top_rotated = draw.rotate(
+                trapezoid_top,
+                180,
+                origin=(0, pad_gap / 4 + (pad_gap / 2 - float(p.taper_height)) / 2),
+            )  # Rotate trapezoid by 180 degrees
+            tapers.append(("top", trapezoid_top_rotated))
 
         # BOTTOM PAD
         # Round part for the bottom pad. And again you should unite all of them.
@@ -834,8 +828,9 @@ class TransmonTaperedInsets(BaseQubit):
             pad_width / 2, -(pad_height + pad_gap) / 2.0
         ).buffer(pad_height / 2, resolution=16, cap_style=CAP_STYLE.round)
         pad_bot = draw.union([pad_bot, circ_left_bot, circ_right_bot])
-        
-        # TAPER - Add trapezoid to the bottom pad
+        pad_bot = self._fillet_pad(pad_bot)
+
+        # TAPER - trapezoid for the bottom pad
         if p.taper_height > 0:
             trapezoid_bot = self.create_trapezoid(
                 center_x=0,
@@ -845,26 +840,10 @@ class TransmonTaperedInsets(BaseQubit):
                 y_offset=-(pad_gap / 2),
                 rfillet=p.taper_fillet_radius,
                 startx=p.pad_width / 2,
+                overlap=taper_overlap,
             )
             trapezoid_bot = draw.translate(trapezoid_bot, taper_x_offset, 0)  # Shift trapezoid left or right based on junction_centered option
-            pad_bot = draw.union(pad_bot, trapezoid_bot)
-
-        # outer corners
-        pad_bot = pad_bot.buffer(p.fillet_radius, join_style=2, cap_style=3).buffer(
-            -p.fillet_radius,
-            cap_style=1,
-            join_style=1,
-            mitre_limit=2.0,
-            quad_segs=p.fillet_resolution,
-        )
-        # inner corners
-        pad_bot = pad_bot.buffer(-p.fillet_radius, join_style=2, cap_style=3).buffer(
-            p.fillet_radius,
-            cap_style=1,
-            join_style=1,
-            mitre_limit=2.0,
-            quad_segs=p.fillet_resolution,
-        )
+            tapers.append(("bot", trapezoid_bot))
         # pad_bot = pad_bot.buffer(p.fillet_radius, join_style=1).buffer(-p.fillet_radius, join_style=1)
 
         ###############################################################################################
@@ -927,6 +906,14 @@ class TransmonTaperedInsets(BaseQubit):
             pad_bot = pad_bot.buffer(0)
             pad_top = pad_top.buffer(0)
 
+        # Add the tapers last: rounding the pads (fillet_radius, inset_fillet_radius) after they are added offsets
+        # the tapers' small fillets too, which made the tapers asymmetric. They have their own taper_fillet_radius.
+        for which, trapezoid in tapers:
+            if which == "top":
+                pad_top = draw.union(pad_top, trapezoid)
+            else:
+                pad_bot = draw.union(pad_bot, trapezoid)
+
         ###############################################################################################
         # Pins from the center of the qubit pads
         # Coordinates for the center of the pin
@@ -937,15 +924,15 @@ class TransmonTaperedInsets(BaseQubit):
             pin_route_l = p.taper_height
         top_pin = LineString(
             [
-                [taper_x_offset, pad_gap / 2 + p.junction_pin_inset],
-                [taper_x_offset, pad_gap / 2 + p.junction_pin_inset - pin_route_l / 2],
+                [taper_x_offset, pad_gap / 2 - p.taper_height / 2 + p.junction_pin_inset],
+                [taper_x_offset, pad_gap / 2 - p.taper_height / 2 + p.junction_pin_inset - pin_route_l / 2],
                 # Extend outward
             ]
         )
         bottom_pin = LineString(
             [
-                [taper_x_offset, -pad_gap / 2 - p.junction_pin_inset],
-                [taper_x_offset, -pad_gap / 2 - p.junction_pin_inset + pin_route_l / 2],  # Start from pad bottom edge
+                [taper_x_offset, - pad_gap / 2 + p.taper_height / 2 - p.junction_pin_inset],
+                [taper_x_offset, - pad_gap / 2 + p.taper_height / 2 - p.junction_pin_inset + pin_route_l / 2],  # Start from pad bottom edge
                 # Extend outward
             ]
         )
