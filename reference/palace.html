@@ -387,9 +387,9 @@ Qubit anharmonicity in megahertz (MHz)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">'f_q_GHz'</span></code> (<cite>float</cite>):
 Qubit frequency in gigahertz (GHz)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">'kappa_MHz'</span></code> (<cite>float</cite>):
-Resonator-Qubit kappa (decay rate) in megahertz (MHz)</p></li>
+Resonator linewidth kappa/2π in megahertz (MHz)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">'T1,p_ms'</span></code>” (<cite>float</cite>):
-Purcell-limited T1 in milliseconds (ms)</p></li>
+Purcell-limited T1 in milliseconds (ms), Delta^2 / (2π kappa g^2)</p></li>
 </ul>
 <p>Individual capacitances and inductances:</p>
 <ul class="simple">
@@ -455,7 +455,7 @@ E_J/E_C ratio required to test if qubit is in transmon regime.</p></li>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="SQDMetal.PALACE.Capacitance_Simulation.PALACE_Capacitance_Simulation.calc_params_floating_Transmon_from_files">
-<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">calc_params_floating_Transmon_from_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">qubit_freq</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">res</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">capacitance_matrix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conductor_indices</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">print_all_capacitances</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">C_J</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Z0_feedline</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.PALACE.Capacitance_Simulation.PALACE_Capacitance_Simulation.calc_params_floating_Transmon_from_files" title="Link to this definition"></a></dt>
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">calc_params_floating_Transmon_from_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">qubit_freq</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">res</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">capacitance_matrix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conductor_indices</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">print_all_capacitances</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">C_J</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Z0_feedline</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kappa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.PALACE.Capacitance_Simulation.PALACE_Capacitance_Simulation.calc_params_floating_Transmon_from_files" title="Link to this definition"></a></dt>
 <dd><p>Static method to calculate key circuit parameters (chi, kappa, g, etc.) for a floating
 Transmon qubit using the simulated capacitance matrix.</p>
 <p>The design can be either an isolated floating transmon or a floating transmon coupled to a
@@ -490,6 +490,9 @@ for the calculation of resonator-related parameters (resonator linewidth, disper
 <li><p><strong>print_all_capacitances</strong> (<em>bool</em>) – (Defaults to False) If True, prints all capacitances (i.e. pad1-to-ground, pad2-to-ground, etc.).</p></li>
 <li><p><strong>C_J</strong> (<em>float</em>) – (Defaults to 0) Optional capacitance of the Josephson junction.</p></li>
 <li><p><strong>Z0_feedline</strong> (<em>float</em>) – (Defaults to 50) Impedence of the feedline.</p></li>
+<li><p><strong>kappa</strong> (<em>float</em>) – (Defaults to None) Resonator linewidth kappa/2π in Hz (e.g. f_r / Q_ext). Used for the Purcell T1 instead of
+the value estimated from the resonator-feedline capacitance, and needed for it when the matrix has no
+feedline (4 conductors).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -511,10 +514,12 @@ Resonator-Qubit detuning in gigahertz (GHz)</p></li>
 Qubit anharmonicity in megahertz (MHz)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">'f_q_GHz'</span></code> (<cite>float</cite>):
 Qubit frequency in gigahertz (GHz)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">'kappa_Hz'</span></code> (<cite>float</cite>):
+Resonator linewidth kappa/2π in hertz (Hz): the given <code class="docutils literal notranslate"><span class="pre">kappa</span></code>, else estimated from the feedline coupling</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">'kappa_MHz'</span></code> (<cite>float</cite>):
-Resonator-Qubit kappa (decay rate) in megahertz (MHz)</p></li>
+The same in megahertz (MHz)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">'T1,p_ms'</span></code>” (<cite>float</cite>):
-Purcell-limited T1 in milliseconds (ms)</p></li>
+Purcell-limited T1 in milliseconds (ms), Delta^2 / (2π kappa g^2)</p></li>
 </ul>
 <p>Individual capacitances and inductances:</p>
 <ul class="simple">

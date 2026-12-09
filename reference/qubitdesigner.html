@@ -76,6 +76,25 @@
 <li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.FloatingTransmonDesigner.optimise"><code class="docutils literal notranslate"><span class="pre">optimise()</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l4"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner"><code class="docutils literal notranslate"><span class="pre">JosephsonJunctionDesigner</span></code></a><ul>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.characterise"><code class="docutils literal notranslate"><span class="pre">characterise()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EC"><code class="docutils literal notranslate"><span class="pre">get_EC()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EJ"><code class="docutils literal notranslate"><span class="pre">get_EJ()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EJ_from_Ic"><code class="docutils literal notranslate"><span class="pre">get_EJ_from_Ic()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EJ_from_R_RT"><code class="docutils literal notranslate"><span class="pre">get_EJ_from_R_RT()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_Ic_from_EJ"><code class="docutils literal notranslate"><span class="pre">get_Ic_from_EJ()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_Jc"><code class="docutils literal notranslate"><span class="pre">get_Jc()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_LJ"><code class="docutils literal notranslate"><span class="pre">get_LJ()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_RA"><code class="docutils literal notranslate"><span class="pre">get_RA()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_R_RT"><code class="docutils literal notranslate"><span class="pre">get_R_RT()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_R_RT_from_EJ"><code class="docutils literal notranslate"><span class="pre">get_R_RT_from_EJ()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_area"><code class="docutils literal notranslate"><span class="pre">get_area()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_asymmetry"><code class="docutils literal notranslate"><span class="pre">get_asymmetry()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_flux_factor"><code class="docutils literal notranslate"><span class="pre">get_flux_factor()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_qubit_freq"><code class="docutils literal notranslate"><span class="pre">get_qubit_freq()</span></code></a></li>
+<li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_required_area"><code class="docutils literal notranslate"><span class="pre">get_required_area()</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l4"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.ResonatorBase"><code class="docutils literal notranslate"><span class="pre">ResonatorBase</span></code></a><ul>
 <li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.ResonatorBase.get_res_capacitance"><code class="docutils literal notranslate"><span class="pre">get_res_capacitance()</span></code></a></li>
 <li class="toctree-l5"><a class="reference internal" href="#SQDMetal.Utilities.QubitDesigner.ResonatorBase.get_res_frequency"><code class="docutils literal notranslate"><span class="pre">get_res_frequency()</span></code></a></li>
@@ -168,8 +187,142 @@
 
 <dl class="py method">
 <dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.FloatingTransmonDesigner.optimise">
-<span class="sig-name descname"><span class="pre">optimise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">param_constraints</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">print_results</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.FloatingTransmonDesigner.optimise" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<span class="sig-name descname"><span class="pre">optimise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">param_constraints</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">print_results</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kappa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.FloatingTransmonDesigner.optimise" title="Link to this definition"></a></dt>
+<dd><p>Finds capacitances and fQubit meeting param_constraints (a value fixes a parameter, a tuple bounds it).
+kappa (optional): the readout resonator’s linewidth kappa/2pi in Hz (e.g. f_r / Q_ext), as this argument or
+as param_constraints[‘kappa’]; adds the Purcell decay through the resonator,
+T1_purcell = Delta^2 / (2 pi kappa g^2), and 2|chi|/kappa to the results.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">JosephsonJunctionDesigner</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Tc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R_ratio</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_bottom</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_sidewalls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Design and characterisation of Josephson junctions: single junctions or SQUIDs (junctions in parallel).</p>
+<p>Junction geometries are given as <code class="docutils literal notranslate"><span class="pre">(w_bottom,</span> <span class="pre">w_top)</span></code> in metres: the widths of the bottom and top
+electrodes where they overlap. Pass one tuple for a single junction or a list of tuples for a SQUID.
+The sidewall contribution models the top electrode climbing the sidewalls of the bottom electrode,
+giving an effective area <code class="docutils literal notranslate"><span class="pre">w_top*(w_bottom</span> <span class="pre">+</span> <span class="pre">n_sidewalls*t_bottom)</span></code>.</p>
+<p>Uses the Ambegaokar-Baratoff relation <code class="docutils literal notranslate"><span class="pre">Ic*Rn</span> <span class="pre">=</span> <span class="pre">pi*Delta/(2e)</span></code> (T=0) with the BCS gap
+<code class="docutils literal notranslate"><span class="pre">Delta</span> <span class="pre">=</span> <span class="pre">1.764*kB*Tc</span></code>, and the transmon approximation <code class="docutils literal notranslate"><span class="pre">f01</span> <span class="pre">=</span> <span class="pre">sqrt(8*EJ*EC)</span> <span class="pre">-</span> <span class="pre">EC</span></code>.
+All quantities are SI (m, m^2, A/m^2, Ohm, H); the energies EJ and EC are in Hertz (i.e. E/h).</p>
+<dl class="simple">
+<dt>Inputs:</dt><dd><ul class="simple">
+<li><p>Tc          Superconducting critical temperature in Kelvin (default 1.2 K for thin-film Al).</p></li>
+<li><dl class="simple">
+<dt>R_ratio     Ratio of normal-state resistance at cryogenic temperatures to that at room</dt><dd><p>temperature, Rn/R_RT. Typically ~1.1-1.2 for AlOx junctions (default 1.0).</p>
+</dd>
+</dl>
+</li>
+<li><p>t_bottom    Thickness of the bottom electrode in metres (used for the sidewall contribution).</p></li>
+<li><dl class="simple">
+<dt>n_sidewalls Number of bottom-electrode sidewalls contacted by the top electrode</dt><dd><p>(2 for a Manhattan/cross-type junction).</p>
+</dd>
+</dl>
+</li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.characterise">
+<span class="sig-name descname"><span class="pre">characterise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">R_RT</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">junctions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">EC</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">print_results</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.characterise" title="Link to this definition"></a></dt>
+<dd><p>Summarise a measured junction/SQUID from its room-temperature resistance and geometry.
+If EC (Hz) is given, also predicts the (zero-flux) qubit frequency. Returns a dictionary of results.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EC">
+<span class="sig-name descname"><span class="pre">get_EC</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">C</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EC" title="Link to this definition"></a></dt>
+<dd><p>Charging energy EC = e^2/(2C) in Hz for a total capacitance C (F).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EJ">
+<span class="sig-name descname"><span class="pre">get_EJ</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fQubit</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">EC</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flux</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">d</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EJ" title="Link to this definition"></a></dt>
+<dd><p>EJ (Hz) from the measured qubit frequency fQubit (Hz) and EC (Hz).
+For a SQUID measured at flux bias <code class="docutils literal notranslate"><span class="pre">flux</span></code> (in units of Phi0) with asymmetry d,
+returns the zero-flux EJ_sum = EJ1 + EJ2 (i.e. that set by the total junction area).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EJ_from_Ic">
+<span class="sig-name descname"><span class="pre">get_EJ_from_Ic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Ic</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EJ_from_Ic" title="Link to this definition"></a></dt>
+<dd><p>EJ = hbar*Ic/(2e) in Hz.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EJ_from_R_RT">
+<span class="sig-name descname"><span class="pre">get_EJ_from_R_RT</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">R_RT</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_EJ_from_R_RT" title="Link to this definition"></a></dt>
+<dd><p>EJ (Hz) from the room-temperature resistance (total, for a SQUID) via Ambegaokar-Baratoff.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_Ic_from_EJ">
+<span class="sig-name descname"><span class="pre">get_Ic_from_EJ</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">EJ</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_Ic_from_EJ" title="Link to this definition"></a></dt>
+<dd><p>Critical current (A) from EJ (Hz).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_Jc">
+<span class="sig-name descname"><span class="pre">get_Jc</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">R_RT</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">junctions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sidewalls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_Jc" title="Link to this definition"></a></dt>
+<dd><p>Critical current density (A/m^2) from the measured room-temperature resistance (total, for a SQUID).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_LJ">
+<span class="sig-name descname"><span class="pre">get_LJ</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">EJ</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_LJ" title="Link to this definition"></a></dt>
+<dd><p>Josephson inductance LJ = Phi0/(2*pi*Ic) in Henry from EJ (Hz).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_RA">
+<span class="sig-name descname"><span class="pre">get_RA</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">R_RT</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">junctions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sidewalls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_RA" title="Link to this definition"></a></dt>
+<dd><p>Specific (room-temperature) resistance R_RT*A in Ohm.m^2 - a process constant independent of size.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_R_RT">
+<span class="sig-name descname"><span class="pre">get_R_RT</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Jc</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">junctions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sidewalls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_R_RT" title="Link to this definition"></a></dt>
+<dd><p>Expected room-temperature resistance (Ohm) for junction(s) of given size and Jc (A/m^2).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_R_RT_from_EJ">
+<span class="sig-name descname"><span class="pre">get_R_RT_from_EJ</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">EJ</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_R_RT_from_EJ" title="Link to this definition"></a></dt>
+<dd><p>Target room-temperature resistance (Ohm) to achieve a given EJ (Hz; EJ_sum for a SQUID).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_area">
+<span class="sig-name descname"><span class="pre">get_area</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">junctions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sidewalls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_area" title="Link to this definition"></a></dt>
+<dd><p>Total effective junction area in m^2 (summed over all junctions for a SQUID).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_asymmetry">
+<span class="sig-name descname"><span class="pre">get_asymmetry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">junctions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sidewalls</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_asymmetry" title="Link to this definition"></a></dt>
+<dd><p>SQUID asymmetry d = (A1-A2)/(A1+A2) = (EJ1-EJ2)/(EJ1+EJ2), assuming uniform Jc.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_flux_factor">
+<span class="sig-name descname"><span class="pre">get_flux_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">flux</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">d</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_flux_factor" title="Link to this definition"></a></dt>
+<dd><p>SQUID tuning factor EJ(flux)/EJ_sum = <a href="#id1"><span class="problematic" id="id2">|</span></a>cos(pi*flux)|*sqrt(1 + d^2*tan^2(pi*flux)); flux in Phi0.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_qubit_freq">
+<span class="sig-name descname"><span class="pre">get_qubit_freq</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">EJ</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">EC</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flux</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">d</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_qubit_freq" title="Link to this definition"></a></dt>
+<dd><p>Transmon qubit frequency (Hz) from EJ (Hz; EJ_sum for a SQUID) and EC (Hz) at flux bias <code class="docutils literal notranslate"><span class="pre">flux</span></code> (Phi0).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_required_area">
+<span class="sig-name descname"><span class="pre">get_required_area</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">EJ</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Jc</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#SQDMetal.Utilities.QubitDesigner.JosephsonJunctionDesigner.get_required_area" title="Link to this definition"></a></dt>
+<dd><p>Total effective junction area (m^2) required to reach EJ (Hz; EJ_sum for a SQUID) for a given Jc (A/m^2).</p>
+</dd></dl>
 
 </dd></dl>
 
